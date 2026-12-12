@@ -6,7 +6,11 @@ import {
   type WorkspaceFileOpener,
 } from '../file-opener.tsx'
 import { useShellMessages } from '../i18n.ts'
-import { LazySurfaceGroupView, useLazyStreamingExpress } from './LazySurfaceGroupView.tsx'
+import {
+  LazySurfaceGroupView,
+  useLazyStreamingExpress,
+  useRuntimeChunkState,
+} from './LazySurfaceGroupView.tsx'
 import css from '../SurfaceView.module.css'
 import type { SurfaceActionCallback } from '../runtime/SurfaceView.tsx'
 import {
@@ -85,6 +89,7 @@ export const A2uiToolView = memo(function A2uiToolView({
   }, [openFile, openWorkspaceFile])
   const [expanded, setExpanded] = useState(false)
   const [inlineOpen, setInlineOpen] = useState(true)
+  const settledArgs = phase === 'result' && !block.isError ? block.args : undefined
 
   const argTitle = block.args?.text('title')?.trim() || undefined
   const argUi = block.args?.text('ui') ?? ''
@@ -96,6 +101,9 @@ export const A2uiToolView = memo(function A2uiToolView({
   )
 
   const placement = settledMeta?.placement ?? argPlacement
+  const runtimeChunk = useRuntimeChunkState(
+    phase !== 'result' || (!block.isError && placement !== 'dock'),
+  ).chunk
 
   const needsChatReplay = useMemo(() => {
     if (phase !== 'result') return true
@@ -269,6 +277,7 @@ export const A2uiToolView = memo(function A2uiToolView({
             onAction={sendAction}
             openWorkspaceFile={effectiveOpenFile}
           />
+          {runtimeChunk !== null ? <runtimeChunk.A2uiBlockSourceCopy args={settledArgs} /> : null}
         </DshDisclosureRow>
       </div>
     )
@@ -291,6 +300,7 @@ export const A2uiToolView = memo(function A2uiToolView({
           onAction={sendAction}
           openWorkspaceFile={effectiveOpenFile}
         />
+        {runtimeChunk !== null ? <runtimeChunk.A2uiBlockSourceCopy args={settledArgs} /> : null}
       </div>
     )
   }

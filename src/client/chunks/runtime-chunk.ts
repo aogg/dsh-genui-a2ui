@@ -61,6 +61,12 @@ export function cleanupA2uiRuntimeStyles(): void {
 }
 
 export {
+  A2uiBlockSourceCopy,
+  A2uiSurfaceSourceCopy,
+  A2uiTurnCopyActions,
+} from '../runtime/SourceCopyActions.tsx'
+
+export {
   type SurfaceActionCallback,
   SurfaceGroupView,
   type SurfaceGroupViewProps,

@@ -3,7 +3,7 @@ import { useEffectCallback } from '../dom-hooks.ts'
 import css from './DockView.module.css'
 import type { WorkspaceFileOpener } from '../file-opener.tsx'
 import { useShellMessages } from '../i18n.ts'
-import { LazySurfaceGroupView } from './LazySurfaceGroupView.tsx'
+import { LazySurfaceGroupView, useRuntimeChunkState } from './LazySurfaceGroupView.tsx'
 import {
   dismissDockAtSeq,
   getDockUiState,
@@ -50,6 +50,7 @@ export const A2uiDockView = memo(function A2uiDockView({
   const uiState = useSyncExternalStore(subscribeDockUi, getUiState, () => getDockUiState(undefined))
 
   const batch = useMemo(() => resolveDockBatch(snapshot), [snapshot])
+  const runtimeChunk = useRuntimeChunkState(batch !== null && batch.messages.length > 0).chunk
   const deletedSurfaceIds = useMemo(() => collectDeletedSurfaceIds(snapshot), [snapshot])
   const prevDeletedRef = useRef<{
     readonly sessionId: string | undefined
@@ -157,6 +158,12 @@ export const A2uiDockView = memo(function A2uiDockView({
           onAction={sendAction}
           openWorkspaceFile={openWorkspaceFile}
         />
+        {runtimeChunk !== null ? (
+          <runtimeChunk.A2uiSurfaceSourceCopy
+            snapshot={snapshot}
+            surfaceIds={batch.visibleSurfaceIds}
+          />
+        ) : null}
       </div>
     </section>
   )
