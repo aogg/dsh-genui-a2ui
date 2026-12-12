@@ -1,20 +1,18 @@
 import { memo, useCallback, useMemo } from 'react'
 import { copyTextToClipboard, useTransientFlag } from '../dom-hooks.ts'
 import { useRuntimeMessages } from '../i18n.ts'
-import { DshFileTypeIcon } from '../ui/primitives.tsx'
+import { DshCopyIcon } from '../ui/primitives.tsx'
 import css from './SourceCopyActions.module.css'
 import {
   collectTurnAnswerText,
   collectTurnSourceBlocks,
   formatTurnCopyPayload,
-  readSettledSourceUi,
   resolveSurfaceSourceBlock,
   type SourceCopySnapshot,
 } from './source-copy.ts'
 
 const COPIED_RESET_MS = 2000
-const SOURCE_ICON_PATH = 'a2ui.txt'
-const SOURCE_ICON_13 = <DshFileTypeIcon path={SOURCE_ICON_PATH} size={13} />
+const COPY_ICON_13 = <DshCopyIcon size={13} />
 
 interface CopyButtonProps {
   readonly label: string
@@ -36,41 +34,48 @@ const CopyButton = memo(function CopyButton({ label, text }: CopyButtonProps) {
       title={copied ? msg.copied : label}
     >
       <span className={css.btnIcon} aria-hidden="true">
-        {SOURCE_ICON_13}
+        {COPY_ICON_13}
       </span>
       <span className={css.btnLabel}>{copied ? msg.copied : label}</span>
     </button>
   )
 })
 
-export interface BlockSourceCopyProps {
-  readonly args?: unknown
+export interface SurfaceSourceCopyProps {
+  readonly snapshot?: SourceCopySnapshot | undefined
+  readonly surfaceId: string
+  readonly turn?: number | undefined
 }
 
-export const A2uiBlockSourceCopy = memo(function A2uiBlockSourceCopy({
-  args,
-}: BlockSourceCopyProps) {
+export const A2uiSurfaceSourceCopy = memo(function A2uiSurfaceSourceCopy({
+  snapshot,
+  surfaceId,
+  turn,
+}: SurfaceSourceCopyProps) {
   const msg = useRuntimeMessages()
-  const ui = useMemo(() => readSettledSourceUi(args), [args])
-  if (ui === null) return null
+  const block = useMemo(
+    () => resolveSurfaceSourceBlock(snapshot, surfaceId, turn),
+    [snapshot, surfaceId, turn],
+  )
+  if (block === null) return null
   return (
-    <div className={css.root} data-a2ui-block-copy="">
+    <div className={css.root} data-a2ui-block-copy={surfaceId}>
       <div className={css.bar}>
-        <CopyButton label={msg.copyA2uiSource} text={ui} />
+        <CopyButton label={msg.copyA2uiSource} text={block.ui} />
       </div>
     </div>
   )
 })
 
-export interface TurnCopyActionsProps {
+export interface TurnSourceCopyProps {
   readonly snapshot?: SourceCopySnapshot | undefined
   readonly turn: number
 }
 
-export const A2uiTurnCopyActions = memo(function A2uiTurnCopyActions({
+export const A2uiTurnSourceCopy = memo(function A2uiTurnSourceCopy({
   snapshot,
   turn,
-}: TurnCopyActionsProps) {
+}: TurnSourceCopyProps) {
   const msg = useRuntimeMessages()
   const blocks = useMemo(() => collectTurnSourceBlocks(snapshot, turn), [snapshot, turn])
   const payload = useMemo(
@@ -84,38 +89,7 @@ export const A2uiTurnCopyActions = memo(function A2uiTurnCopyActions({
   return (
     <div className={css.root} data-a2ui-turn-copy="">
       <div className={css.bar}>
-        {blocks.map((block, index) => (
-          <CopyButton
-            key={`${block.callId}:${index}`}
-            label={blocks.length > 1 ? msg.copyA2uiSourceIndexed(index + 1) : msg.copyA2uiSource}
-            text={block.ui}
-          />
-        ))}
         <CopyButton label={msg.copyTurnA2ui} text={payload} />
-      </div>
-    </div>
-  )
-})
-
-export interface SurfaceSourceCopyProps {
-  readonly snapshot?: SourceCopySnapshot | undefined
-  readonly surfaceIds: ReadonlySet<string>
-}
-
-export const A2uiSurfaceSourceCopy = memo(function A2uiSurfaceSourceCopy({
-  snapshot,
-  surfaceIds,
-}: SurfaceSourceCopyProps) {
-  const msg = useRuntimeMessages()
-  const block = useMemo(
-    () => resolveSurfaceSourceBlock(snapshot, surfaceIds),
-    [snapshot, surfaceIds],
-  )
-  if (block === null) return null
-  return (
-    <div className={css.root} data-a2ui-block-copy="">
-      <div className={css.bar}>
-        <CopyButton label={msg.copyA2uiSource} text={block.ui} />
       </div>
     </div>
   )

@@ -37,6 +37,17 @@ export const A2uiTurnTailView = memo(function A2uiTurnTailView({
 
   const batch = useMemo(() => resolveTurnTailBatch(snapshot, turn.turn), [snapshot, turn.turn])
   const runtimeChunk = useRuntimeChunkState(batch !== null && batch.messages.length > 0).chunk
+  const renderSurfaceFooter = useCallback(
+    (surfaceId: string) =>
+      runtimeChunk === null ? null : (
+        <runtimeChunk.A2uiSurfaceSourceCopy
+          snapshot={snapshot}
+          surfaceId={surfaceId}
+          turn={turn.turn}
+        />
+      ),
+    [runtimeChunk, snapshot, turn.turn],
+  )
 
   if (batch === null || batch.messages.length === 0) return null
 
@@ -54,9 +65,10 @@ export const A2uiTurnTailView = memo(function A2uiTurnTailView({
         readOnlyLabel={msg.readOnlySnapshot}
         onAction={sendAction}
         openWorkspaceFile={openWorkspaceFile}
+        renderSurfaceFooter={renderSurfaceFooter}
       />
       {runtimeChunk !== null ? (
-        <runtimeChunk.A2uiTurnCopyActions snapshot={snapshot} turn={turn.turn} />
+        <runtimeChunk.A2uiTurnSourceCopy snapshot={snapshot} turn={turn.turn} />
       ) : null}
     </div>
   )

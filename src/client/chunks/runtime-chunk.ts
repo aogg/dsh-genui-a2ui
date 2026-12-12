@@ -61,9 +61,8 @@ export function cleanupA2uiRuntimeStyles(): void {
 }
 
 export {
-  A2uiBlockSourceCopy,
   A2uiSurfaceSourceCopy,
-  A2uiTurnCopyActions,
+  A2uiTurnSourceCopy,
 } from '../runtime/SourceCopyActions.tsx'
 
 export {

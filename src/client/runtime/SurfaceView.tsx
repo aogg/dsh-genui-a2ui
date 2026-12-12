@@ -558,6 +558,7 @@ export interface SurfaceGroupViewProps {
   readonly variant?: 'card' | 'bare' | undefined
   readonly onAction?: SurfaceActionCallback | undefined
   readonly openWorkspaceFile?: WorkspaceFileOpener | undefined
+  readonly renderSurfaceFooter?: ((surfaceId: string) => ReactNode) | undefined
 }
 
 export class SurfaceSessionStore {
@@ -1000,6 +1001,7 @@ export const SurfaceGroupView = memo(function SurfaceGroupView({
   variant = 'card',
   onAction,
   openWorkspaceFile,
+  renderSurfaceFooter,
 }: SurfaceGroupViewProps) {
   const dark = useDarkTheme()
   const storeRef = useRef<SurfaceSessionStore | null>(null)
@@ -1233,6 +1235,7 @@ export const SurfaceGroupView = memo(function SurfaceGroupView({
                                   <A2uiSurface surface={surface} />
                                 </ErrorBoundary>
                               </SurfaceResetKeyContext.Provider>
+                              {renderSurfaceFooter ? renderSurfaceFooter(surface.id) : null}
                             </div>
                           </FileOpenContext.Provider>
                         </SurfaceReadOnlyContext.Provider>

@@ -140,16 +140,39 @@ describe('collectTurnSourceBlocks', () => {
 })
 
 describe('resolveSurfaceSourceBlock', () => {
-  it('picks the newest block touching the requested surfaces', () => {
+  it('picks the newest block touching one surface id', () => {
     const snapshot = snapshotOf([
       surfaceNode('call_1', 1, ['dock'], 4),
       toolCallNode(1, renderResult('call_1', 'surface("dock")\nroot = Text()')),
       surfaceNode('call_2', 2, ['dock'], 8),
       toolCallNode(2, renderResult('call_2', 'surface("dock")\nroot = Stat()')),
     ])
-    expect(resolveSurfaceSourceBlock(snapshot, new Set(['dock']))?.callId).toBe('call_2')
-    expect(resolveSurfaceSourceBlock(snapshot, new Set(['missing']))).toBeNull()
-    expect(resolveSurfaceSourceBlock(snapshot, new Set())).toBeNull()
+    expect(resolveSurfaceSourceBlock(snapshot, 'dock')?.callId).toBe('call_2')
+    expect(resolveSurfaceSourceBlock(snapshot, 'missing')).toBeNull()
+    expect(resolveSurfaceSourceBlock(snapshot, '')).toBeNull()
+  })
+
+  it('prefers the block rendered in the requested turn before newer updates', () => {
+    const snapshot = snapshotOf([
+      surfaceNode('call_1', 1, ['shared'], 4),
+      toolCallNode(1, renderResult('call_1', 'surface("shared")\nroot = Text()')),
+      surfaceNode('call_2', 2, ['shared'], 8),
+      toolCallNode(2, renderResult('call_2', 'surface("shared")\nroot = Stat()')),
+    ])
+    expect(resolveSurfaceSourceBlock(snapshot, 'shared', 1)?.callId).toBe('call_1')
+    expect(resolveSurfaceSourceBlock(snapshot, 'shared', 2)?.callId).toBe('call_2')
+    expect(resolveSurfaceSourceBlock(snapshot, 'shared', 9)?.callId).toBe('call_2')
+  })
+
+  it('resolves each surface of one reply to its own block', () => {
+    const snapshot = snapshotOf([
+      surfaceNode('call_a', 3, ['sales'], 5),
+      toolCallNode(3, renderResult('call_a', 'surface("sales")')),
+      surfaceNode('call_b', 3, ['chart'], 7),
+      toolCallNode(3, renderResult('call_b', 'surface("chart")')),
+    ])
+    expect(resolveSurfaceSourceBlock(snapshot, 'sales', 3)?.ui).toBe('surface("sales")')
+    expect(resolveSurfaceSourceBlock(snapshot, 'chart', 3)?.ui).toBe('surface("chart")')
   })
 })
 

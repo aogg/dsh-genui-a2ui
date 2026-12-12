@@ -1550,6 +1550,31 @@ export function DshImageLightbox(props: {
   )
 }
 
+export function DshCopyIcon({ size = 14 }: { size?: number }) {
+  if (hasComponent(raw.IconCopyOutlineRegular)) {
+    return <HostPrimitives.IconCopyOutlineRegular size={size} />
+  }
+  return (
+    <SvgIcon16 size={size}>
+      <rect
+        x="5.6"
+        y="5"
+        width="7.4"
+        height="8.8"
+        rx="1.3"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <path
+        d="M10.2 5V3.9c0-.6-.5-1.1-1.1-1.1H4.2c-.6 0-1.1.5-1.1 1.1v6c0 .6.5 1.1 1.1 1.1h1.4"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+    </SvgIcon16>
+  )
+}
+
 export function DshFileTypeIcon(props: { path: string; size?: number; className?: string }) {
   if (hasComponent(raw.FileTypeIcon)) {
     return (

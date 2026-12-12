@@ -51,6 +51,13 @@ export const A2uiDockView = memo(function A2uiDockView({
 
   const batch = useMemo(() => resolveDockBatch(snapshot), [snapshot])
   const runtimeChunk = useRuntimeChunkState(batch !== null && batch.messages.length > 0).chunk
+  const renderSurfaceFooter = useCallback(
+    (surfaceId: string) =>
+      runtimeChunk === null ? null : (
+        <runtimeChunk.A2uiSurfaceSourceCopy snapshot={snapshot} surfaceId={surfaceId} />
+      ),
+    [runtimeChunk, snapshot],
+  )
   const deletedSurfaceIds = useMemo(() => collectDeletedSurfaceIds(snapshot), [snapshot])
   const prevDeletedRef = useRef<{
     readonly sessionId: string | undefined
@@ -157,13 +164,8 @@ export const A2uiDockView = memo(function A2uiDockView({
           streaming={false}
           onAction={sendAction}
           openWorkspaceFile={openWorkspaceFile}
+          renderSurfaceFooter={renderSurfaceFooter}
         />
-        {runtimeChunk !== null ? (
-          <runtimeChunk.A2uiSurfaceSourceCopy
-            snapshot={snapshot}
-            surfaceIds={batch.visibleSurfaceIds}
-          />
-        ) : null}
       </div>
     </section>
   )

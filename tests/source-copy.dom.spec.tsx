@@ -1,11 +1,12 @@
 import { act, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { SurfaceGroupView } from '../src/client/runtime/SurfaceView.tsx'
 import {
-  A2uiBlockSourceCopy,
   A2uiSurfaceSourceCopy,
-  A2uiTurnCopyActions,
+  A2uiTurnSourceCopy,
 } from '../src/client/runtime/SourceCopyActions.tsx'
+import { SurfaceSessions } from '../src/host/generator.ts'
 
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -47,10 +48,10 @@ function snapshotOf(nodes: readonly FixtureNode[]) {
   return { nodes: { values: () => nodes.values() } }
 }
 
-function argsView(ui: string | undefined, complete = true) {
+function argsView(ui: string) {
   return {
     text: (key: string) => (key === 'ui' ? ui : undefined),
-    complete: () => complete,
+    complete: () => true,
   }
 }
 
@@ -102,84 +103,124 @@ function answerFixture(turn: number, text: string, anchorSeq: number): FixtureNo
   }
 }
 
+function twoCardSnapshot() {
+  return snapshotOf([
+    surfaceFixture('c1', 2, ['sales'], 5),
+    renderCallNode(2, 'c1', 'surface("sales")\nroot = Stat()', 1, 5),
+    surfaceFixture('c2', 2, ['chart'], 7),
+    renderCallNode(2, 'c2', 'surface("chart")\nroot = Chart()', 2, 7),
+    answerFixture(2, '最终回答', 8),
+  ])
+}
+
 function stubClipboard() {
   const writeText = vi.fn(() => Promise.resolve())
   vi.stubGlobal('navigator', { clipboard: { writeText } })
   return writeText
 }
 
-describe('A2UI source copy buttons', () => {
-  it('renders the block button with an icon and hides it without a settled source', () => {
-    const withSource = mount(<A2uiBlockSourceCopy args={argsView('surface("s")\nroot = Stat()')} />)
-    const button = withSource.querySelector('[data-a2ui-copy-source]')
-    expect(button?.textContent).toContain('复制 A2UI 原始')
-    expect(button?.querySelector('svg')).not.toBeNull()
-
-    expect(mount(<A2uiBlockSourceCopy args={undefined} />).innerHTML).toBe('')
-    expect(mount(<A2uiBlockSourceCopy args={argsView('surface("s")', false)} />).innerHTML).toBe('')
-  })
-
-  it('renders the turn actions only when the turn rendered an a2ui block', () => {
-    const snapshot = snapshotOf([
-      surfaceFixture('c1', 2, ['sales'], 5),
-      renderCallNode(2, 'c1', 'surface("sales")\nroot = Stat()', 1, 5),
-      answerFixture(2, '最终回答', 6),
-    ])
-    const container = mount(<A2uiTurnCopyActions snapshot={snapshot} turn={2} />)
-    expect(container.textContent).toContain('复制 A2UI 原始')
-    expect(container.textContent).toContain('复制全文 + A2UI 原始')
-
-    expect(mount(<A2uiTurnCopyActions snapshot={snapshot} turn={3} />).innerHTML).toBe('')
-    expect(mount(<A2uiTurnCopyActions snapshot={undefined} turn={2} />).innerHTML).toBe('')
-  })
-
-  it('numbers block buttons when one reply rendered several cards', () => {
-    const snapshot = snapshotOf([
-      surfaceFixture('c1', 4, ['sales'], 5),
-      renderCallNode(4, 'c1', 'surface("sales")', 1, 5),
-      surfaceFixture('c2', 4, ['chart'], 7),
-      renderCallNode(4, 'c2', 'surface("chart")', 2, 7),
-    ])
-    const container = mount(<A2uiTurnCopyActions snapshot={snapshot} turn={4} />)
-    const labels = [...container.querySelectorAll('[data-a2ui-copy-source]')].map(
-      (node) => node.textContent ?? '',
+describe('A2UI source copy entry points', () => {
+  it('renders one block button per rendered surface inside the surface boundary', () => {
+    const sessions = new SurfaceSessions()
+    const messages = [
+      ...sessions.compile('dom-copy', 'surface("sales")\nroot = Card(Text("销售"))'),
+      ...sessions.compile('dom-copy', 'surface("chart")\nroot = Card(Text("图表"))'),
+    ]
+    const snapshot = twoCardSnapshot()
+    const container = mount(
+      <SurfaceGroupView
+        messages={messages}
+        visibleSurfaceIds={new Set(['sales', 'chart'])}
+        title={null}
+        renderSurfaceFooter={(surfaceId) => (
+          <A2uiSurfaceSourceCopy snapshot={snapshot} surfaceId={surfaceId} turn={2} />
+        )}
+      />,
     )
-    expect(labels).toEqual(['复制 A2UI 原始 #1', '复制 A2UI 原始 #2', '复制全文 + A2UI 原始'])
+
+    const footers = [...container.querySelectorAll('[data-a2ui-block-copy]')]
+    expect(footers).toHaveLength(2)
+    expect(footers.map((node) => node.getAttribute('data-a2ui-block-copy'))).toEqual([
+      'sales',
+      'chart',
+    ])
+    for (const footer of footers) {
+      const card = footer.closest('[data-surface-id]')
+      expect(card).not.toBeNull()
+      expect(card?.contains(footer)).toBe(true)
+      expect(footer.querySelectorAll('[data-a2ui-copy-source]')).toHaveLength(1)
+      expect(footer.textContent).toContain('复制 A2UI 原始')
+      expect(footer.textContent).not.toContain('#')
+    }
   })
 
-  it('copies the full turn payload and flips the label to 已复制', async () => {
+  it('copies the source of the surface that owns the clicked card', async () => {
     const writeText = stubClipboard()
-    const snapshot = snapshotOf([
-      surfaceFixture('c1', 2, ['sales'], 5),
-      renderCallNode(2, 'c1', 'surface("sales")\nroot = Stat()', 1, 5),
-      answerFixture(2, '最终回答', 6),
-    ])
-    const container = mount(<A2uiTurnCopyActions snapshot={snapshot} turn={2} />)
-    const buttons = [...container.querySelectorAll('[data-a2ui-copy-source]')]
-    const full = buttons[buttons.length - 1]
+    const sessions = new SurfaceSessions()
+    const messages = [
+      ...sessions.compile('dom-copy', 'surface("sales")\nroot = Card(Text("销售"))'),
+      ...sessions.compile('dom-copy', 'surface("chart")\nroot = Card(Text("图表"))'),
+    ]
+    const container = mount(
+      <SurfaceGroupView
+        messages={messages}
+        visibleSurfaceIds={new Set(['sales', 'chart'])}
+        title={null}
+        renderSurfaceFooter={(surfaceId) => (
+          <A2uiSurfaceSourceCopy snapshot={twoCardSnapshot()} surfaceId={surfaceId} turn={2} />
+        )}
+      />,
+    )
+
+    const chartButton = container.querySelector(
+      '[data-a2ui-block-copy="chart"] [data-a2ui-copy-source]',
+    )
     await act(async () => {
-      full?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      chartButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    expect(writeText).toHaveBeenCalledWith('surface("chart")\nroot = Chart()')
+    expect(chartButton?.textContent).toContain('已复制')
+  })
+
+  it('hides the block button when the surface has no settled source', () => {
+    const sessions = new SurfaceSessions()
+    const messages = sessions.compile('dom-copy', 'surface("sales")\nroot = Card(Text("销售"))')
+    const container = mount(
+      <SurfaceGroupView
+        messages={messages}
+        visibleSurfaceIds={new Set(['sales'])}
+        title={null}
+        renderSurfaceFooter={(surfaceId) => (
+          <A2uiSurfaceSourceCopy snapshot={twoCardSnapshot()} surfaceId={`${surfaceId}-missing`} />
+        )}
+      />,
+    )
+    expect(container.querySelectorAll('[data-a2ui-block-copy]')).toHaveLength(0)
+    expect(container.querySelector('[data-surface-id="sales"]')).not.toBeNull()
+  })
+
+  it('keeps a single button in the turn footer strip', async () => {
+    const writeText = stubClipboard()
+    const container = mount(<A2uiTurnSourceCopy snapshot={twoCardSnapshot()} turn={2} />)
+    const buttons = [...container.querySelectorAll('[data-a2ui-copy-source]')]
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0]?.textContent).toContain('复制全文 + A2UI 原始')
+    expect(container.querySelectorAll('[data-a2ui-block-copy]')).toHaveLength(0)
+    await act(async () => {
+      buttons[0]?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
     expect(writeText).toHaveBeenCalledWith(
-      '最终回答\n\n#1 · surface: sales\nsurface("sales")\nroot = Stat()',
+      [
+        '最终回答',
+        '#1 · surface: sales\nsurface("sales")\nroot = Stat()',
+        '#2 · surface: chart\nsurface("chart")\nroot = Chart()',
+      ].join('\n\n'),
     )
-    expect(full?.textContent).toContain('已复制')
   })
 
-  it('resolves the newest source for the dock surfaces', () => {
-    const snapshot = snapshotOf([
-      surfaceFixture('c1', 1, ['dock'], 4),
-      renderCallNode(1, 'c1', 'surface("dock")\nroot = Text()', 1, 4),
-      surfaceFixture('c2', 2, ['dock'], 8),
-      renderCallNode(2, 'c2', 'surface("dock")\nroot = Stat()', 2, 8),
-    ])
-    const container = mount(
-      <A2uiSurfaceSourceCopy snapshot={snapshot} surfaceIds={new Set(['dock'])} />,
-    )
-    expect(container.textContent).toContain('复制 A2UI 原始')
-    expect(
-      mount(<A2uiSurfaceSourceCopy snapshot={snapshot} surfaceIds={new Set(['other'])} />)
-        .innerHTML,
-    ).toBe('')
+  it('renders no turn footer when the turn rendered no a2ui block', () => {
+    const container = mount(<A2uiTurnSourceCopy snapshot={twoCardSnapshot()} turn={9} />)
+    expect(container.innerHTML).toBe('')
+    expect(mount(<A2uiTurnSourceCopy snapshot={undefined} turn={2} />).innerHTML).toBe('')
   })
 })

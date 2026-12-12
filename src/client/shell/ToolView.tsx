@@ -89,7 +89,6 @@ export const A2uiToolView = memo(function A2uiToolView({
   }, [openFile, openWorkspaceFile])
   const [expanded, setExpanded] = useState(false)
   const [inlineOpen, setInlineOpen] = useState(true)
-  const settledArgs = phase === 'result' && !block.isError ? block.args : undefined
 
   const argTitle = block.args?.text('title')?.trim() || undefined
   const argUi = block.args?.text('ui') ?? ''
@@ -120,6 +119,14 @@ export const A2uiToolView = memo(function A2uiToolView({
     [chatStore, needsChatReplay],
   )
   const chatSnapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+
+  const renderSurfaceFooter = useCallback(
+    (surfaceId: string) =>
+      runtimeChunk === null || phase !== 'result' ? null : (
+        <runtimeChunk.A2uiSurfaceSourceCopy snapshot={chatSnapshot} surfaceId={surfaceId} />
+      ),
+    [runtimeChunk, phase, chatSnapshot],
+  )
 
   const streamingSnapshot = useLazyStreamingExpress(
     phase !== 'result',
@@ -276,8 +283,8 @@ export const A2uiToolView = memo(function A2uiToolView({
             }
             onAction={sendAction}
             openWorkspaceFile={effectiveOpenFile}
+            renderSurfaceFooter={renderSurfaceFooter}
           />
-          {runtimeChunk !== null ? <runtimeChunk.A2uiBlockSourceCopy args={settledArgs} /> : null}
         </DshDisclosureRow>
       </div>
     )
@@ -299,8 +306,8 @@ export const A2uiToolView = memo(function A2uiToolView({
           readOnly={phase !== 'result'}
           onAction={sendAction}
           openWorkspaceFile={effectiveOpenFile}
+          renderSurfaceFooter={renderSurfaceFooter}
         />
-        {runtimeChunk !== null ? <runtimeChunk.A2uiBlockSourceCopy args={settledArgs} /> : null}
       </div>
     )
   }

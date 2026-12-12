@@ -273,7 +273,6 @@ export interface RuntimeUiMessages {
   readonly copy: string
   readonly copied: string
   readonly copyA2uiSource: string
-  readonly copyA2uiSourceIndexed: (index: number) => string
   readonly copyTurnA2ui: string
   readonly fileTreeDefaultTitle: string
   readonly fileTreeCount: (count: number) => string
@@ -489,7 +488,6 @@ export const RUNTIME_MESSAGES: Record<UiLocale, RuntimeUiMessages> = {
     copy: '复制',
     copied: '已复制',
     copyA2uiSource: '复制 A2UI 原始',
-    copyA2uiSourceIndexed: (index) => `复制 A2UI 原始 #${index}`,
     copyTurnA2ui: '复制全文 + A2UI 原始',
     fileTreeDefaultTitle: '工作区文件',
     fileTreeCount: (count) => `${count} 个文件`,
@@ -703,7 +701,6 @@ export const RUNTIME_MESSAGES: Record<UiLocale, RuntimeUiMessages> = {
     copy: 'Copy',
     copied: 'Copied',
     copyA2uiSource: 'Copy A2UI source',
-    copyA2uiSourceIndexed: (index) => `Copy A2UI source #${index}`,
     copyTurnA2ui: 'Copy answer + A2UI sources',
     fileTreeDefaultTitle: 'Workspace files',
     fileTreeCount: (count) => `${count} ${count === 1 ? 'file' : 'files'}`,

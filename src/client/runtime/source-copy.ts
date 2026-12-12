@@ -168,13 +168,16 @@ export function collectTurnSourceBlocks(
 
 export function resolveSurfaceSourceBlock(
   snapshot: SourceCopySnapshot | undefined,
-  surfaceIds: ReadonlySet<string>,
+  surfaceId: string,
+  turn?: number,
 ): SourceBlock | null {
-  if (snapshot === undefined || surfaceIds.size === 0) return null
+  if (snapshot === undefined || surfaceId === '') return null
   const matching = settledRenderEntries(snapshot).filter((entry) =>
-    entry.block.surfaceIds.some((id) => surfaceIds.has(id)),
+    entry.block.surfaceIds.includes(surfaceId),
   )
-  const sorted = sortBlocks(matching)
+  if (matching.length === 0) return null
+  const scoped = turn === undefined ? matching : matching.filter((entry) => entry.turn === turn)
+  const sorted = sortBlocks(scoped.length > 0 ? scoped : matching)
   return sorted.at(-1) ?? null
 }
 

@@ -21,6 +21,7 @@ declare module '@deepseek-ai/dsh-client-ui-primitives' {
   export const IconChevronDownOutlineRegular: (props: IconProps) => JSX.Element
   export const IconChevronUpOutlineRegular: (props: IconProps) => JSX.Element
   export const IconCheckOutlineRegular: (props: IconProps) => JSX.Element
+  export const IconCopyOutlineRegular: (props: IconProps) => JSX.Element
   export const IconWarningOutlineRegular: (props: IconProps) => JSX.Element
 
   export type ButtonVariant = 'primary' | 'ghost' | 'outline' | 'toolbar'
